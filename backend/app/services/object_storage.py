@@ -28,6 +28,8 @@ def get_storage_client():
         region_name=storage_settings["AWS_REGION"],
         config=Config(
             signature_version="s3v4",
+            request_checksum_calculation="when_required",
+            response_checksum_validation="when_required",
             s3={"addressing_style": "path"}
         )
     )
