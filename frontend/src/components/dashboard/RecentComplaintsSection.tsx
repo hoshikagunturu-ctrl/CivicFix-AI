@@ -1,4 +1,5 @@
-﻿import { approveCloudComplaint } from "../../services/approvalApi";
+﻿import { fetchLivePriorities } from "../../services/priorityApi";
+import { approveCloudComplaint } from "../../services/approvalApi";
 import { useAuth } from "../../context/AuthContext";
 import {
   uploadComplaintImage,
@@ -501,6 +502,34 @@ const [priorities, setPriorities] =
     };
   }, [graphComplaints, approvedIds]);
 
+useEffect(() => {
+  if (!token || !["/dashboard", "/government"].includes(window.location.pathname)) {
+    return;
+  }
+
+  let cancelled = false;
+
+  setPriorities([]);
+  setPriorityStatus("Assessing priority...");
+
+  fetchLivePriorities(token)
+    .then(result => {
+      if (!cancelled) {
+        setPriorities(result.priorities);
+        setPriorityStatus("Priority assessment complete");
+      }
+    })
+    .catch(() => {
+      if (!cancelled) {
+        setPriorityStatus("Priority API unavailable");
+      }
+    });
+
+  return () => {
+    cancelled = true;
+  };
+}, [token, complaints]);
+
 const [uploadingRepair, setUploadingRepair] = useState<string | null>(null);
 
 
@@ -836,7 +865,7 @@ return (
                   </div>
 
                   <div className="flex items-center gap-2 self-start sm:self-center shrink-0">
-                    {!approved && item.id.startsWith("CF-DEMO-") && (
+                    {!approved && (item.id.startsWith("CF-DEMO-") || item.id.startsWith("CF-DB-")) && (
   <div className="flex flex-col items-end gap-1 min-w-[85px]">
     {priorities
       .filter(result => result.complaint_id === item.id)
@@ -1364,6 +1393,8 @@ onClick={() => {
     </section>
   );
 }
+
+
 
 
 

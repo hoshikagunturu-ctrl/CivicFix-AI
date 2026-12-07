@@ -46,3 +46,22 @@ export async function analyzePriorities(
 
   return response.json();
 }
+
+export async function fetchLivePriorities(
+  token: string
+): Promise<PriorityResult> {
+  const response = await fetch(
+    `${API_URL}/api/civicgraph/priorities`,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error("Live priority assessment unavailable");
+  }
+
+  return response.json();
+}

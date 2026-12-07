@@ -256,3 +256,47 @@ def analyze_demo_verification(payload: RecurrenceRequest):
         "automatic_approval": False,
     }
 
+
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+from app.core.database import get_db
+
+
+@router.get("/priorities")
+def analyze_live_priorities(
+    user: dict = Depends(require_roles("citizen", "official")),
+    db: Session = Depends(get_db)
+):
+    rows = db.execute(
+        text("""
+            SELECT id, category, latitude, longitude,
+                   status, created_at, resolved_at
+            FROM complaints
+            WHERE (
+                :role = 'official'
+                OR citizen_id = :user_id
+            )
+            AND status <> 'Rejected'
+            ORDER BY created_at DESC
+            LIMIT 100
+        """),
+        {
+            "role": user["role"],
+            "user_id": user["id"]
+        }
+    ).mappings().all()
+
+    incidents = [
+        RecurrenceIncident(
+            **{**dict(row), "id": f"CF-DB-{row['id']}"}
+        )
+        for row in rows
+    ]
+
+    result = analyze_demo_priorities(
+        RecurrenceRequest(complaints=incidents)
+    )
+
+    result["mode"] = "live"
+
+    return result
