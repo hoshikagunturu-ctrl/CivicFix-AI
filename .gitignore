@@ -97,3 +97,5 @@ backend/test_pothole.jpg
 
 # Local experimental test scripts
 backend/test_*.py
+.neon
+node_modules/

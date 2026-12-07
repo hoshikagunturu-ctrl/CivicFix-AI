@@ -1,4 +1,4 @@
-"""FastAPI application entry point for the CivicFix AI foundation."""
+﻿"""FastAPI application entry point for the CivicFix AI foundation."""
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -41,3 +41,7 @@ app.include_router(civicgraph_router)
 from app.api.evidence import router as evidence_router
 
 app.include_router(evidence_router)
+
+from app.api.complaint_images import router as complaint_images_router
+app.include_router(complaint_images_router)
+

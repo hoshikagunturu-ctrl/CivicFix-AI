@@ -37,7 +37,7 @@ function CitizenRoute() {
 }
 
 function GovernmentRoute() {
-  const { user, isAuthenticated, logout } = useAuth();
+  const { user, isAuthenticated } = useAuth();
 
   if (!isAuthenticated || !user) {
     return <Navigate to="/" replace />;
@@ -47,29 +47,12 @@ function GovernmentRoute() {
     return <Navigate to="/dashboard" replace />;
   }
 
-  return (
-    <main className="min-h-screen bg-slate-950 text-white p-10">
-      <h1 className="text-3xl font-bold">
-        CivicFix AI Government Portal
-      </h1>
+  if (user.role !== "official") {
+    return <Navigate to="/" replace />;
+  }
 
-      <p className="mt-4">Welcome, {user.full_name}</p>
-      <p className="mt-2 capitalize">Role: {user.role}</p>
-
-      <p className="mt-6 text-slate-400">
-        Government workspace is under development.
-      </p>
-
-      <button
-        onClick={logout}
-        className="mt-6 bg-cyan-500 text-slate-950 px-6 py-3 rounded-lg"
-      >
-        Sign out
-      </button>
-    </main>
-  );
+  return <CitizenDashboardPage key="government-live" />;
 }
-
 export function App() {
   return (
     <MotionConfig reducedMotion="user">
@@ -105,6 +88,7 @@ export function App() {
 }
 
 export default App;
+
 
 
 

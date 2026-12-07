@@ -1,4 +1,5 @@
-﻿import { useDemoComplaints, addDemoComplaint } from "../services/demoComplaintStore";
+﻿import { uploadComplaintImage, fetchComplaintImages, fetchComplaintImageContent } from "../services/complaintImageApi";
+import { useDemoComplaints, addDemoComplaint } from "../services/demoComplaintStore";
 import { useAuth } from "../context/AuthContext";
 import { toComplaintItem, toGeoPin } from "../services/complaintMapper";
 import { createComplaint, fetchComplaints, type StoredComplaint } from "../services/complaintApi";
@@ -38,6 +39,7 @@ export function CitizenDashboardPage({ demo = false }: { demo?: boolean }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
   const governmentDemo = demo && location.pathname === "/demo-government";
+  const isGovernment = governmentDemo || (!demo && user?.role === "official");
   const locationState = location.state as DashboardLocationState | null;
 
   const initialCatParam = searchParams.get("category");
@@ -55,15 +57,48 @@ export function CitizenDashboardPage({ demo = false }: { demo?: boolean }) {
     let cancelled = false;
 
     fetchComplaints(token)
-      .then((rows: StoredComplaint[]) => {
+      .then(async (rows: StoredComplaint[]) => {
         if (cancelled) return;
 
-        setComplaints(previous => [
-          ...previous,
-          ...rows.map(toComplaintItem).filter(
-            item => !previous.some(p => p.id === item.id)
-          ),
-        ]);
+        const cloudItems = await Promise.all(
+          rows.map(async row => {
+            const item = toComplaintItem(row);
+
+            try {
+              const images = await fetchComplaintImages(row.id, token);
+
+              const before = images.find(
+                image => image.image_type === "Before"
+              );
+
+              if (before) {
+                const blob = await fetchComplaintImageContent(
+                  before.id,
+                  token
+                );
+
+                item.thumbnail = await new Promise<string>(
+                  (resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = () => resolve(String(reader.result));
+                    reader.onerror = reject;
+                    reader.readAsDataURL(blob);
+                  }
+                );
+
+                item.thumbnailAlt = "Before repair photograph";
+              }
+            } catch (error) {
+              console.error("Cloud photo retrieval failed:", error);
+            }
+
+            return item;
+          })
+        );
+
+        if (cancelled) return;
+
+        setComplaints([...cloudItems, ...DEMO_COMPLAINTS]);
 
         setLivePins(previous => [
           ...previous,
@@ -83,7 +118,7 @@ export function CitizenDashboardPage({ demo = false }: { demo?: boolean }) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [demo, token]);
 
   useEffect(() => {
     document.title = "CivicFix AI — Citizen Dashboard";
@@ -154,7 +189,31 @@ export function CitizenDashboardPage({ demo = false }: { demo?: boolean }) {
       });
     }
 
+    let photoUploadFailed = false;
+
+    if (!demo && token && draft.before_image) {
+      try {
+        const photoResponse = await fetch(draft.before_image);
+        const photoBlob = await photoResponse.blob();
+
+        await uploadComplaintImage(
+          saved.id,
+          "Before",
+          photoBlob,
+          token
+        );
+      } catch (error) {
+        console.error("Cloud photo upload failed:", error);
+        photoUploadFailed = true;
+      }
+    }
+
     const newComplaint = toComplaintItem(saved);
+
+    if (!demo && draft.before_image && !photoUploadFailed) {
+      newComplaint.thumbnail = draft.before_image;
+      newComplaint.thumbnailAlt = "Before repair photograph";
+    }
 
     if (demo) {
       newComplaint.id = `CF-DEMO-${saved.id}`;
@@ -188,7 +247,7 @@ export function CitizenDashboardPage({ demo = false }: { demo?: boolean }) {
     setAssistantInsight(
       demo
         ? `Complaint ${newComplaint.id} added to the demo workspace.`
-        : `Complaint ${newComplaint.id} saved successfully to PostgreSQL.`
+        : photoUploadFailed ? `Complaint ${newComplaint.id} saved, but photo upload failed.` : `Complaint ${newComplaint.id} saved successfully to cloud storage.`
     );
   };
 
@@ -272,7 +331,7 @@ export function CitizenDashboardPage({ demo = false }: { demo?: boolean }) {
               </span>
             </div>
             <h1 className="font-display text-display-md-mobile md:text-headline-lg text-light-on-surface text-balance">
-              Welcome back, {governmentDemo ? "Government Official" : demo ? "Citizen" : user?.full_name ?? "Citizen"}
+              Welcome back, {isGovernment ? "Government Official" : demo ? "Citizen" : user?.full_name ?? "Citizen"}
             </h1>
             <p className="font-body text-body-md text-light-on-surface-variant text-pretty">
               Monitor neighborhood infrastructure health, filter active demo complaints, and inspect
@@ -290,7 +349,7 @@ export function CitizenDashboardPage({ demo = false }: { demo?: boolean }) {
             </button>
             <button
               type="button"
-              hidden={governmentDemo} onClick={() => setReportModalOpen(true)}
+              hidden={isGovernment} onClick={() => setReportModalOpen(true)}
               className="inline-flex items-center justify-center gap-gutter-sm px-6 py-3.5 rounded bg-light-primary-container text-light-on-primary font-label text-label-lg shadow-sm hover:bg-light-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-secondary focus-visible:ring-offset-2 transition-all duration-state-change hover:-translate-y-0.5"
             >
               <PlusCircle className="w-5 h-5 text-teal-accent" aria-hidden="true" />
@@ -335,6 +394,12 @@ export function CitizenDashboardPage({ demo = false }: { demo?: boolean }) {
     </div>
   );
 }
+
+
+
+
+
+
 
 
 

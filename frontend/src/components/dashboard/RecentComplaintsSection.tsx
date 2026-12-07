@@ -1,4 +1,12 @@
-﻿
+﻿import { approveCloudComplaint } from "../../services/approvalApi";
+import { useAuth } from "../../context/AuthContext";
+import {
+  uploadComplaintImage,
+  fetchComplaintImages,
+  fetchComplaintImageContent,
+} from "../../services/complaintImageApi";
+
+
 import { checkDuplicateImages } from "../../services/duplicateApi";
 import { generateImageFingerprint, type ImageFingerprint } from "../../services/duplicateApi";
 import type { EvidenceAssessment } from "../../services/demoComplaintStore";
@@ -96,7 +104,72 @@ export function RecentComplaintsSection({
   const isGovernmentDemo =
     window.location.pathname === "/demo-government";
 
-  const [approvedIds, setApprovedIds] = useState<string[]>(() => {
+  const [cloudRepairPhotos, setCloudRepairPhotos] =
+    useState<Record<string, string>>({});
+
+  const [cloudPhotoErrors, setCloudPhotoErrors] =
+    useState<Record<string, string>>({});
+
+const { user, token } = useAuth();
+
+  const isGovernmentLive =
+    window.location.pathname === "/government" &&
+    user?.role === "official" &&
+    Boolean(token);
+
+  useEffect(() => {
+    setCloudRepairPhotos({});
+    setCloudPhotoErrors({});
+
+    if (!token) return;
+
+    let cancelled = false;
+
+    async function loadCloudPhotos() {
+      for (const item of complaints) {
+        if (!item.id.startsWith("CF-DB-")) continue;
+
+        try {
+          const id = Number(item.id.replace("CF-DB-", ""));
+          const images = await fetchComplaintImages(id, token!);
+          const after = images.find(image => image.image_type === "After");
+
+          if (!after || cancelled) continue;
+
+          const blob = await fetchComplaintImageContent(after.id, token!);
+
+          const photo = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result));
+            reader.onerror = reject;
+            reader.readAsDataURL(blob);
+          });
+
+          if (!cancelled) {
+            setCloudRepairPhotos(prev => ({
+              ...prev,
+              [item.id]: photo
+            }));
+          }
+        } catch {
+          if (!cancelled) {
+            setCloudPhotoErrors(prev => ({
+              ...prev,
+              [item.id]: "Unable to retrieve repair photo."
+            }));
+          }
+        }
+      }
+    }
+
+    void loadCloudPhotos();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [complaints, token]);
+
+const [approvedIds, setApprovedIds] = useState<string[]>(() => {
     try {
       return JSON.parse(
         localStorage.getItem("civicfix_approved_ids") || "[]"
@@ -130,7 +203,52 @@ export function RecentComplaintsSection({
     };
   }, []);
 
-function approveComplaint(id: string) {
+const [cloudApprovedIds, setCloudApprovedIds] =
+    useState<string[]>([]);
+
+  const [approvingCloud, setApprovingCloud] =
+    useState<string | null>(null);
+
+  useEffect(() => {
+    setCloudApprovedIds([]);
+  }, [token]);
+
+  async function approveComplaint(id: string) {
+    if (id.startsWith("CF-DB-")) {
+      if (!isGovernmentLive || !token || approvingCloud) return;
+
+      if (!cloudRepairPhotos[id]) {
+        window.alert("Upload After Repair photo before approval.");
+        return;
+      }
+
+      if (!window.confirm("Confirm that repair work has been manually reviewed and approved?")) {
+        return;
+      }
+
+      setApprovingCloud(id);
+
+      try {
+        await approveCloudComplaint(
+          Number(id.replace("CF-DB-", "")),
+          token
+        );
+
+        setCloudApprovedIds(prev => [...new Set([...prev, id])]);
+
+      } catch (error) {
+        window.alert(
+          error instanceof Error
+            ? error.message
+            : "Unable to approve repair work."
+        );
+      } finally {
+        setApprovingCloud(null);
+      }
+
+      return;
+    }
+
   if (!isGovernmentDemo) return;
   if (!hasRepairPhoto(id)) return;
 
@@ -422,7 +540,7 @@ useEffect(() => {
   return () => window.removeEventListener("storage", syncPhotos);
 }, []);
 
-const hasRepairPhoto = (id: string) =>
+const hasRepairPhoto = (id: string) => Boolean(cloudRepairPhotos[id]) ||
   Boolean(sampleRepairPhotos[id]) ||
   graphComplaints.some(
     c => `CF-DEMO-${c.id}` === id && Boolean(c.after_image)
@@ -448,6 +566,50 @@ const checkRepairContext = (id: string) => {
   }));
 };
 const uploadRepairPhoto = async (id: string, file: File) => {
+
+    if (id.startsWith("CF-DB-")) {
+      if (!isGovernmentLive || !token) return;
+
+      setUploadingRepair(id);
+
+      try {
+        const complaintId = Number(id.replace("CF-DB-", ""));
+        const photo = await prepareRepairPhoto(file);
+        const blob = await (await fetch(photo)).blob();
+
+        await uploadComplaintImage(
+          complaintId,
+          "After",
+          blob,
+          token
+        );
+
+        setCloudRepairPhotos(prev => ({
+          ...prev,
+          [id]: photo
+        }));
+
+        setCloudPhotoErrors(prev => ({
+          ...prev,
+          [id]: ""
+        }));
+
+      } catch (error) {
+        console.error("Cloud repair upload failed:", error);
+
+        setCloudPhotoErrors(prev => ({
+          ...prev,
+          [id]: "Repair photo upload failed."
+        }));
+
+        window.alert("Unable to upload repair photo.");
+      } finally {
+        setUploadingRepair(null);
+      }
+
+      return;
+    }
+
   if (!isGovernmentDemo || (!id.startsWith("CF-DEMO-") && !isSampleComplaint(id))) return;
 
   setUploadingRepair(id);
@@ -638,8 +800,7 @@ const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
             const isExpanded = Boolean(expandedIds[item.id]);
 
           const approved =
-              approvedIds.includes(item.id) ||
-              item.status === "Resolved";
+              item.status === "Resolved" || (item.id.startsWith("CF-DB-") ? cloudApprovedIds.includes(item.id) : approvedIds.includes(item.id));
 
 return (
               <article
@@ -934,7 +1095,8 @@ return (
   </div>
 )}
 
-                      {isDemoPage && (item.id.startsWith("CF-DEMO-") || isSampleComplaint(item.id)) && (
+                      {((isDemoPage && (item.id.startsWith("CF-DEMO-") || isSampleComplaint(item.id))) ||
+  (Boolean(token) && item.id.startsWith("CF-DB-"))) && (
 <div className="mt-4 pt-4 border-t border-light-outline-variant space-y-3">
 <strong className="text-light-on-surface">
 Repair Photo Evidence
@@ -1009,9 +1171,13 @@ const storedAssessment = index === 0
   ? report?.before_evidence
   : (report?.after_evidence || sampleAssessment);
 
-const photo = index === 0
-          ? (report?.before_image || (isSampleComplaint(item.id) ? item.thumbnail : undefined))
-          : (report?.after_image || sampleRepairPhotos[item.id]);
+const photo = item.id.startsWith("CF-DB-")
+  ? (index === 0
+      ? item.thumbnail
+      : cloudRepairPhotos[item.id])
+  : (index === 0
+      ? (report?.before_image || (isSampleComplaint(item.id) ? item.thumbnail : undefined))
+      : (report?.after_image || sampleRepairPhotos[item.id]));
 
         return (
           <div key={label} className="space-y-2">
@@ -1093,7 +1259,7 @@ const photo = index === 0
               />
             ) : (
               <div className="h-32 rounded border border-dashed flex items-center justify-center text-xs text-gray-500">
-                No photo uploaded
+                {item.id.startsWith("CF-DB-") && index === 1 && cloudPhotoErrors[item.id] ? cloudPhotoErrors[item.id] : "No photo uploaded"}
               </div>
             )}
           </div>
@@ -1101,7 +1267,8 @@ const photo = index === 0
       })}
     </div>
 
-    {isGovernmentDemo && !approved && (
+    {((isGovernmentDemo && (item.id.startsWith("CF-DEMO-") || isSampleComplaint(item.id))) ||
+  (isGovernmentLive && item.id.startsWith("CF-DB-"))) && !approved && (
   <label className="block rounded border border-blue-500 p-3 cursor-pointer">
     <span className="block text-sm font-semibold text-blue-600 mb-2">
       Capture Live Repair Photo
@@ -1121,7 +1288,8 @@ const photo = index === 0
     />
   </label>
 )}
-{isGovernmentDemo && !approved && (
+{((isGovernmentDemo && (item.id.startsWith("CF-DEMO-") || isSampleComplaint(item.id))) ||
+  (isGovernmentLive && item.id.startsWith("CF-DB-"))) && !approved && (
       <label className="block rounded border border-emerald-500 p-3 cursor-pointer">
         <span className="block text-sm font-semibold text-emerald-600 mb-2">
           {uploadingRepair === item.id
@@ -1155,8 +1323,7 @@ const photo = index === 0
       <CheckCircle2 className="w-4 h-4" />
       Repaired &amp; Approved
     </p>
-  ) : isGovernmentDemo ? (
-    <button
+  ) : ((isGovernmentDemo && !item.id.startsWith("CF-DB-")) || (isGovernmentLive && item.id.startsWith("CF-DB-"))) ? (<button
       type="button"
       disabled={
   uploadingRepair !== null ||
@@ -1175,11 +1342,11 @@ onClick={() => {
     return;
   }
 
-  approveComplaint(item.id);
+  void approveComplaint(item.id);
 }}
       className="px-4 py-2 rounded bg-emerald-600 text-white font-semibold hover:bg-emerald-700 disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed"
     >
-      Approve Work
+      {approvingCloud === item.id ? "Approving..." : "Approve Work"}
     </button>
   ) : (
     <p>Awaiting approval</p>
@@ -1197,6 +1364,11 @@ onClick={() => {
     </section>
   );
 }
+
+
+
+
+
 
 
 

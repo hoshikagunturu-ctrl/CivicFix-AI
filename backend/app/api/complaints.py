@@ -184,3 +184,108 @@ def get_complaints(
     return [dict(row) for row in result.mappings()]
 
 
+
+
+from fastapi import HTTPException
+
+
+@router.post("/{complaint_id}/approve")
+def approve_complaint(
+    complaint_id: int,
+    user: dict = Depends(require_roles("official")),
+    db: Session = Depends(get_db)
+):
+    try:
+        complaint = db.execute(
+            text("""
+                SELECT id, status
+                FROM complaints
+                WHERE id = :id
+                FOR UPDATE
+            """),
+            {"id": complaint_id}
+        ).mappings().first()
+
+        if complaint is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Complaint not found."
+            )
+
+        if complaint["status"] in ("Resolved", "Rejected"):
+            raise HTTPException(
+                status_code=409,
+                detail="Complaint is already closed."
+            )
+
+        repair_photo = db.execute(
+            text("""
+                SELECT id
+                FROM complaint_images
+                WHERE complaint_id = :id
+                  AND image_type = 'After'
+                  AND verification_status <> 'Rejected'
+                ORDER BY uploaded_at DESC, id DESC
+                LIMIT 1
+            """),
+            {"id": complaint_id}
+        ).mappings().first()
+
+        if repair_photo is None:
+            raise HTTPException(
+                status_code=409,
+                detail="After repair photo is required."
+            )
+
+        updated = db.execute(
+            text("""
+                UPDATE complaints
+                SET status = 'Resolved',
+                    resolved_at = NOW(),
+                    updated_at = NOW(),
+                    resolution_notes =
+                        'Repair approved by government official.'
+                WHERE id = :id
+                RETURNING id, status, resolved_at, updated_at
+            """),
+            {"id": complaint_id}
+        ).mappings().one()
+
+        db.execute(
+            text("""
+                INSERT INTO status_history (
+                    changed_by,
+                    complaint_id,
+                    previous_status,
+                    new_status,
+                    change_source,
+                    notes
+                )
+                VALUES (
+                    :official_id,
+                    :complaint_id,
+                    :previous_status,
+                    'Resolved',
+                    'Official',
+                    :notes
+                )
+            """),
+            {
+                "official_id": user["id"],
+                "complaint_id": complaint_id,
+                "previous_status": complaint["status"],
+                "notes": (
+                    "Repair manually approved. "
+                    f"After photo ID: {repair_photo['id']}"
+                )
+            }
+        )
+
+        record = dict(updated)
+        db.commit()
+
+        return record
+
+    except Exception:
+        db.rollback()
+        raise
