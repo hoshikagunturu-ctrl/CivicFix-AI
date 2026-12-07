@@ -1,4 +1,5 @@
-﻿import { checkDuplicateImages } from "../services/duplicateApi";
+﻿import { classifyImage } from "../services/browserClassifier";
+import { checkDuplicateImages } from "../services/duplicateApi";
 import { generateImageFingerprint, type ImageFingerprint } from "../services/duplicateApi";
 import type { EvidenceAssessment } from "../services/demoComplaintStore";
 import { detectImageEvidence } from "../services/evidenceApi";
@@ -284,25 +285,11 @@ setBeforeEvidence({
         return;
       }
 
-      const formData = new FormData();
-      formData.append("file", file);
-
-      const apiUrl = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
-
-      const response = await fetch(`${apiUrl}/api/classify`, {
-        method: "POST",
-        body: formData,
-      });
-
-      if (!response.ok) {
-        throw new Error(`Classification failed (${response.status})`);
-      }
-
-      const result = await response.json();
+      const result = await classifyImage(file);
       setAiResult(result);
 
     } catch {
-      setAiError("AI analysis failed. Check the backend or report manually.");
+      setAiError("AI analysis failed. Please report manually.");
     } finally {
       setAnalyzing(false);
     }
@@ -732,6 +719,7 @@ setBeforeEvidence({
     </AnimatePresence>
   );
 }
+
 
 
 
