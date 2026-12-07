@@ -1,4 +1,4 @@
-﻿from io import BytesIO
+from io import BytesIO
 from uuid import uuid4
 from typing import Literal
 
@@ -79,7 +79,12 @@ def upload_complaint_image(
 
     try:
         upload_image(key, content, "image/jpeg")
-    except Exception:
+    except Exception as exc:
+        error_code = getattr(exc, "response", {}).get("Error", {}).get("Code", "N/A")
+        print(
+            f"Storage failure: {type(exc).__name__}, code={error_code}",
+            flush=True
+        )
         raise HTTPException(503, "Image storage unavailable.")
 
     try:
@@ -153,7 +158,12 @@ def get_complaint_image(
 
     try:
         content = download_image(record["image_url"])
-    except Exception:
+    except Exception as exc:
+        error_code = getattr(exc, "response", {}).get("Error", {}).get("Code", "N/A")
+        print(
+            f"Storage failure: {type(exc).__name__}, code={error_code}",
+            flush=True
+        )
         raise HTTPException(503, "Image storage unavailable.")
 
     return Response(
