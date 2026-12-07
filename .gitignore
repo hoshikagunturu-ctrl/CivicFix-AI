@@ -1,0 +1,99 @@
+# ==============================================================================
+# CivicFix AI — Root .gitignore
+# ==============================================================================
+
+# --- Environment & Secrets ---
+.env
+.env.*
+!.env.example
+
+# --- Operating System ---
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# --- Editors & IDEs ---
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+*.swp
+*.swo
+*~
+
+# --- Logs & Temp ---
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+tmp/
+temp/
+
+# --- Frontend (React + Vite + TypeScript) ---
+frontend/node_modules/
+frontend/dist/
+frontend/dist-ssr/
+frontend/.vite/
+frontend/*.local
+frontend/coverage/
+
+# --- Backend (Python / FastAPI) ---
+backend/.venv/
+backend/venv/
+backend/env/
+backend/__pycache__/
+**/__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.installed.cfg
+*.egg
+backend/.pytest_cache/
+backend/.mypy_cache/
+backend/.ruff_cache/
+backend/htmlcov/
+backend/.coverage
+
+# --- Database (Local artifacts / dumps) ---
+database/*.db
+database/*.sqlite
+database/*.sqlite3
+database/data/
+
+# Development backups
+*.bak
+*.bak.*
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# Frontend build output
+dist/
+.vite/
+
+# Logs
+*.log
+
+# Local AI model cache
+.cache/
+
+# Operating system files
+Thumbs.db
+.DS_Store
+
+# Additional development backups
+*.backup.txt
+*.backup.*
+
+# Original Stitch design references
+stitch_civic_fix/
+
+# Local AI test image
+backend/test_pothole.jpg
+
+# Local experimental test scripts
+backend/test_*.py
