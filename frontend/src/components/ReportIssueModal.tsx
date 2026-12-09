@@ -1,4 +1,4 @@
-﻿import { classifyImage } from "../services/browserClassifier";
+import { classifyImage } from "../services/browserClassifier";
 import { checkDuplicateImages } from "../services/duplicateApi";
 import { generateImageFingerprint, type ImageFingerprint } from "../services/duplicateApi";
 import type { EvidenceAssessment } from "../services/demoComplaintStore";
@@ -301,7 +301,7 @@ setBeforeEvidence({
     <AnimatePresence>
       {open && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="report-modal-title"
@@ -321,7 +321,7 @@ setBeforeEvidence({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 12 }}
             transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}
-            className={`relative z-10 w-full max-w-lg max-h-[90vh] overflow-y-auto border p-6 flex flex-col gap-gutter-md ${
+            className={`relative z-10 w-full max-w-lg max-h-[94dvh] sm:max-h-[90vh] overflow-y-auto border p-3 sm:p-6 flex flex-col gap-3 sm:gap-gutter-md ${
               isDark
                 ? "bg-dark-surface border-dark-outline-variant rounded-lg shadow-xl"
                 : "bg-light-surface border-light-outline-variant rounded-md shadow-md"
@@ -363,9 +363,55 @@ setBeforeEvidence({
               </button>
             </header>
 
-            <form onSubmit={handleSubmit} className="flex flex-col gap-gutter-md">
-              <div className="rounded-lg border border-teal-accent/40 p-4 flex flex-col gap-3">
-                <label className="flex flex-col gap-2">
+            <form onSubmit={handleSubmit} className="flex flex-col gap-3 sm:gap-gutter-md">
+              <div className="rounded-lg border border-teal-accent/40 p-2.5 sm:p-4 flex flex-col gap-2 sm:gap-3">
+                <div className="sm:hidden flex flex-col gap-2">
+  <span className="flex items-center gap-2 font-semibold text-sm text-teal-accent">
+    <ImagePlus className="w-4 h-4" />
+    Upload Infrastructure Photograph
+  </span>
+
+  <div className="grid grid-cols-2 gap-2">
+    <label className="relative flex items-center justify-center min-h-11 rounded-lg border border-teal-accent bg-teal-accent/10 text-sm font-semibold text-teal-accent cursor-pointer focus-within:ring-2 focus-within:ring-teal-accent">
+      Gallery
+      <input
+        aria-label="Choose photograph from gallery"
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        disabled={analyzing}
+        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+        onChange={e => {
+          const file = e.target.files?.[0];
+          if (file) void analyzeImage(file);
+          e.target.value = "";
+        }}
+      />
+    </label>
+
+    <label className="relative flex items-center justify-center min-h-11 rounded-lg border border-teal-accent bg-teal-accent/10 text-sm font-semibold text-teal-accent cursor-pointer focus-within:ring-2 focus-within:ring-teal-accent">
+      Camera
+      <input
+        aria-label="Capture live photograph"
+        type="file"
+        accept="image/*"
+        capture="environment"
+        disabled={analyzing || submitting}
+        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+        onChange={e => {
+          const file = e.target.files?.[0];
+          if (file) void analyzeImage(file);
+          e.target.value = "";
+        }}
+      />
+    </label>
+  </div>
+
+  <p className="text-xs opacity-70">
+    Optional - JPEG, PNG, WebP - Maximum 10 MB
+  </p>
+</div>
+<div className="hidden sm:flex flex-col gap-3">
+<label className="flex flex-col gap-2">
                   <span className="flex items-center gap-2 font-label text-label-md text-teal-accent">
                     <ImagePlus className="w-5 h-5" />
                     Upload Infrastructure Photograph
@@ -408,6 +454,7 @@ setBeforeEvidence({
     Capture the infrastructure issue using your camera.
   </p>
 </label>
+</div>
 
 {duplicateWarning && (
   <div role="status" className="rounded-lg border border-amber-400 bg-amber-50 p-3 text-amber-800">
@@ -476,7 +523,7 @@ setBeforeEvidence({
     <img
       src={beforeImage}
       alt="Uploaded infrastructure issue"
-      className="w-full max-h-48 object-contain rounded border"
+      className="w-full max-h-32 sm:max-h-48 object-contain rounded border"
     />
 
     <button
@@ -585,7 +632,7 @@ setBeforeEvidence({
                 />
               </label>
 
-              <div className="rounded-lg border border-teal-accent/40 p-4 flex flex-col gap-3">
+              <div className="rounded-lg border border-teal-accent/40 p-2.5 sm:p-4 flex flex-col gap-2 sm:gap-3">
   <p className="font-semibold text-teal-accent">
     Incident Coordinates
   </p>
@@ -604,7 +651,7 @@ setBeforeEvidence({
       {gpsMessage}
     </p>
   )}
-<div className="grid grid-cols-2 gap-3">
+<div className="grid grid-cols-2 gap-2 sm:gap-3">
     <label className="flex flex-col gap-1">
       <span className="text-sm">Latitude</span>
       <input
@@ -616,7 +663,7 @@ setBeforeEvidence({
         value={latitude}
         onChange={e => setLatitude(e.target.value)}
         placeholder="16.5062"
-        className="w-full rounded border bg-transparent px-3 py-2"
+        className="w-full min-w-0 rounded border bg-transparent px-2 sm:px-3 py-2"
       />
     </label>
 
@@ -631,7 +678,7 @@ setBeforeEvidence({
         value={longitude}
         onChange={e => setLongitude(e.target.value)}
         placeholder="80.6480"
-        className="w-full rounded border bg-transparent px-3 py-2"
+        className="w-full min-w-0 rounded border bg-transparent px-2 sm:px-3 py-2"
       />
     </label>
   </div>
@@ -703,7 +750,7 @@ setBeforeEvidence({
                 )}
                 <button
                   type="submit" disabled={submitting || analyzing || locating}
-                  className={`px-5 py-2 rounded font-label text-label-md transition-colors duration-state-change ${
+                  className={`flex-1 sm:flex-none px-3 sm:px-5 py-2.5 sm:py-2 rounded font-label text-label-md transition-colors duration-state-change ${
                     isDark
                       ? "bg-teal-accent text-midnight-navy hover:bg-sky-blue"
                       : "bg-light-primary-container text-light-on-primary hover:bg-light-primary"
