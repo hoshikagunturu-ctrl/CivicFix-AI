@@ -1,4 +1,4 @@
-﻿import { useAuth } from "../../context/AuthContext";
+import { useAuth } from "../../context/AuthContext";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
@@ -57,14 +57,14 @@ export function LandingHeader({ portal, onPortalChange }: LandingHeaderProps) {
         <div className="flex items-center gap-3">
           <Link
             to={portal === "citizen" ? "/demo" : "/demo-government"}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded border border-teal-accent text-teal-accent font-label text-label-lg hover:bg-teal-accent hover:text-midnight-navy transition-colors"
+            className="hidden md:inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded border border-teal-accent text-teal-accent font-label text-label-lg hover:bg-teal-accent hover:text-midnight-navy transition-colors"
           >
             <span>Launch Dashboard</span>
             <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
           </Link>
           <Link
             to={portalPath}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-teal-accent text-midnight-navy font-label text-label-lg hover:bg-sky-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-blue transition-colors duration-state-change"
+            className="hidden md:inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-teal-accent text-midnight-navy font-label text-label-lg hover:bg-sky-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-blue transition-colors duration-state-change"
           >
             <span>{portalLabel}</span>
             <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
@@ -74,7 +74,7 @@ export function LandingHeader({ portal, onPortalChange }: LandingHeaderProps) {
             aria-label="Select portal"
             value={portal}
             onChange={e => onPortalChange(e.target.value as "citizen" | "government")}
-            className="bg-dark-surface text-off-white border border-dark-outline-variant rounded px-3 py-2.5 font-label cursor-pointer"
+            className="hidden md:block bg-dark-surface text-off-white border border-dark-outline-variant rounded px-3 py-2.5 font-label cursor-pointer"
           >
             <option value="citizen">Citizen</option>
             <option value="government">Government</option>
@@ -118,6 +118,25 @@ export function LandingHeader({ portal, onPortalChange }: LandingHeaderProps) {
                   {item.label}
                 </a>
               ))}
+              <select
+                aria-label="Select portal"
+                value={portal}
+                onChange={e => onPortalChange(e.target.value as "citizen" | "government")}
+                className="w-full bg-dark-surface text-off-white border border-dark-outline-variant rounded px-3 py-3 font-label cursor-pointer"
+              >
+                <option value="citizen">Citizen</option>
+                <option value="government">Government</option>
+              </select>
+
+              <Link
+                to={portal === "citizen" ? "/demo" : "/demo-government"}
+                onClick={() => setMobileMenuOpen(false)}
+                className="inline-flex w-full items-center justify-center gap-2 px-4 py-3 rounded border border-teal-accent text-teal-accent font-label"
+              >
+                <span>Launch Dashboard</span>
+                <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
+              </Link>
+
               <Link
                 to={portalPath}
                 onClick={() => setMobileMenuOpen(false)}
