@@ -1,4 +1,4 @@
-﻿import { uploadComplaintImage, fetchComplaintImages, fetchComplaintImageContent } from "../services/complaintImageApi";
+import { uploadComplaintImage, fetchComplaintImages, fetchComplaintImageContent } from "../services/complaintImageApi";
 import { useDemoComplaints, addDemoComplaint } from "../services/demoComplaintStore";
 import { useAuth } from "../context/AuthContext";
 import { toComplaintItem, toGeoPin } from "../services/complaintMapper";
@@ -302,10 +302,10 @@ export function CitizenDashboardPage({ demo = false }: { demo?: boolean }) {
 
       <main
         id="dashboard"
-        className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 flex flex-col gap-gutter-lg max-w-7xl mx-auto w-full"
+        className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 flex flex-col gap-4 sm:gap-gutter-lg max-w-7xl mx-auto w-full"
       >
         {/* Welcome Section & Prominent Report an Issue CTA */}
-        <section className="bg-light-surface border border-light-outline-variant rounded-md p-6 shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-gutter-md">
+        <section className="bg-light-surface border border-light-outline-variant rounded-md p-3 sm:p-6 shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-3 sm:gap-gutter-md">
           <div className="flex flex-col gap-2 max-w-prose">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">
@@ -330,7 +330,7 @@ export function CitizenDashboardPage({ demo = false }: { demo?: boolean }) {
                 Demo Data
               </span>
             </div>
-            <h1 className="font-display text-display-md-mobile md:text-headline-lg text-light-on-surface text-balance">
+            <h1 className="font-display text-xl sm:text-display-md-mobile md:text-headline-lg text-light-on-surface text-balance">
               Welcome back, {isGovernment ? "Government Official" : demo ? "Citizen" : user?.full_name ?? "Citizen"}
             </h1>
             <p className="font-body text-body-md text-light-on-surface-variant text-pretty">
@@ -339,18 +339,18 @@ export function CitizenDashboardPage({ demo = false }: { demo?: boolean }) {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3 shrink-0">
             <button
               type="button"
               onClick={() => demo ? navigate("/") : logout()}
-              className="px-5 py-3 rounded border border-light-outline-variant hover:bg-light-surface-container font-semibold"
+              className="px-3 py-2.5 sm:px-5 sm:py-3 rounded border border-light-outline-variant hover:bg-light-surface-container font-semibold"
             >
               {demo ? "Back to Home" : "Sign out"}
             </button>
             <button
               type="button"
               hidden={isGovernment} onClick={() => setReportModalOpen(true)}
-              className="inline-flex items-center justify-center gap-gutter-sm px-6 py-3.5 rounded bg-light-primary-container text-light-on-primary font-label text-label-lg shadow-sm hover:bg-light-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-secondary focus-visible:ring-offset-2 transition-all duration-state-change hover:-translate-y-0.5"
+              className="inline-flex items-center justify-center gap-2 sm:gap-gutter-sm px-3 py-2.5 sm:px-6 sm:py-3.5 rounded bg-light-primary-container text-light-on-primary font-label text-label-lg shadow-sm hover:bg-light-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-secondary focus-visible:ring-offset-2 transition-all duration-state-change hover:-translate-y-0.5"
             >
               <PlusCircle className="w-5 h-5 text-teal-accent" aria-hidden="true" />
               <span>Report an Issue</span>
