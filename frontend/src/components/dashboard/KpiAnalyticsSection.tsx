@@ -1,4 +1,4 @@
-﻿import { useState as useApprovalState, useEffect as useApprovalEffect } from "react";
+import { useState as useApprovalState, useEffect as useApprovalEffect } from "react";
 import { useDemoComplaints } from "../../services/demoComplaintStore";
 import { CheckCircle2, Clock, FileText, GitBranch } from "lucide-react";
 
@@ -88,8 +88,8 @@ export function KpiAnalyticsSection({ extraReportsCount }: KpiAnalyticsSectionPr
       className="grid grid-cols-1 xl:grid-cols-12 gap-gutter-md items-stretch"
     >
       {/* 4 KPI Cards (7/12) */}
-      <div className="xl:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-gutter-md items-stretch">
-        <article className="h-full bg-light-surface border border-light-outline-variant rounded-md p-5 shadow-sm flex flex-col justify-between gap-gutter-sm">
+      <div className="xl:col-span-7 grid grid-cols-2 gap-2 sm:gap-gutter-md items-stretch">
+        <article className="h-full bg-light-surface border border-light-outline-variant rounded-md p-3 sm:p-5 shadow-sm flex flex-col justify-between gap-2 sm:gap-gutter-sm">
           <header className="flex items-center justify-between gap-2">
             <span className="font-label text-label-md text-light-on-surface-variant">
               Total Reports (Demo)
@@ -108,7 +108,7 @@ export function KpiAnalyticsSection({ extraReportsCount }: KpiAnalyticsSectionPr
           </div>
         </article>
 
-        <article className="h-full bg-light-surface border border-light-outline-variant rounded-md p-5 shadow-sm flex flex-col justify-between gap-gutter-sm">
+        <article className="h-full bg-light-surface border border-light-outline-variant rounded-md p-3 sm:p-5 shadow-sm flex flex-col justify-between gap-2 sm:gap-gutter-sm">
           <header className="flex items-center justify-between gap-2">
             <span className="font-label text-label-md text-light-on-surface-variant">
               In Progress
@@ -127,7 +127,7 @@ export function KpiAnalyticsSection({ extraReportsCount }: KpiAnalyticsSectionPr
           </div>
         </article>
 
-        <article className="h-full bg-light-surface border border-light-outline-variant rounded-md p-5 shadow-sm flex flex-col justify-between gap-gutter-sm">
+        <article className="h-full bg-light-surface border border-light-outline-variant rounded-md p-3 sm:p-5 shadow-sm flex flex-col justify-between gap-2 sm:gap-gutter-sm">
           <header className="flex items-center justify-between gap-2">
             <span className="font-label text-label-md text-light-on-surface-variant">
               Root-Cause Linked (Demo)
@@ -146,7 +146,7 @@ export function KpiAnalyticsSection({ extraReportsCount }: KpiAnalyticsSectionPr
           </div>
         </article>
 
-        <article className="h-full bg-light-surface border border-light-outline-variant rounded-md p-5 shadow-sm flex flex-col justify-between gap-gutter-sm">
+        <article className="h-full bg-light-surface border border-light-outline-variant rounded-md p-3 sm:p-5 shadow-sm flex flex-col justify-between gap-2 sm:gap-gutter-sm">
           <header className="flex items-center justify-between gap-2">
             <span className="font-label text-label-md text-light-on-surface-variant">
               Resolved
