@@ -1,6 +1,7 @@
-﻿import * as ort from "onnxruntime-web";
+import * as ort from "onnxruntime-web";
 
 ort.env.wasm.numThreads = 1;
+
 
 const categories = [
   ["Roads", "Road Maintenance"],

@@ -205,8 +205,12 @@ export function ReportIssueModal({
   const analyzeImage = async (file: File) => {
     setBeforeImage(undefined);
     setAiError("");
-    setAiResult(null); setEvidenceScore(null); setBeforeEvidence(undefined);
-    setBeforeFingerprint(undefined); setDuplicateWarning(""); setEvidenceError("");
+    setAiResult(null);
+    setEvidenceScore(null);
+    setBeforeEvidence(undefined);
+    setBeforeFingerprint(undefined);
+    setDuplicateWarning("");
+    setEvidenceError("");
 
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
       setAiError("Please select a JPEG, PNG or WebP image.");
@@ -219,79 +223,91 @@ export function ReportIssueModal({
     }
 
     setAnalyzing(true);
-setBeforeFingerprint(undefined); setDuplicateWarning("");
+    const started = performance.now();
 
-try {
-  const fingerprint = await generateImageFingerprint(file);
-  setBeforeFingerprint(fingerprint);
-
-if (window.location.pathname === "/demo") {
-  try {
-    const reports = JSON.parse(
-      localStorage.getItem("civicfix_demo_complaints_v1") || "[]"
-    );
-
-    const existingImages = reports
-      .filter((report: any) => report.before_fingerprint)
-      .map((report: any) => ({
-        complaint_id: `CF-DEMO-${report.id}`,
-        ...report.before_fingerprint
-      }))
-      .slice(-500);
-
-    const result = await checkDuplicateImages(
-      fingerprint,
-      existingImages
-    );
-
-    if (result.duplicate_detected) {
-      setDuplicateWarning(
-        result.matches.some(m => m.exact_duplicate)
-          ? "Exact duplicate photo detected in existing reports."
-          : "A similar photo exists in previous reports."
-      );
-    }
-  } catch {
-    setDuplicateWarning("Duplicate checking unavailable.");
-  }
-}
-} catch (error) {
-  console.warn("Image fingerprint unavailable:", error);
-}
     try {
-      const evidence = await detectImageEvidence(file);
-      const artificial = evidence.predictions.find(
-        (item) => item.label === "artificial"
-      );
-      setEvidenceScore(artificial?.score ?? null);
-
-setBeforeEvidence({
-  ai_generated_score: artificial?.score ?? null,
-  assessed_at: new Date().toISOString(),
-  model: evidence.model,
-  authenticity_status: "Not verified",
-  requires_manual_review: true
-});
+      setBeforeImage(await compressPhoto(file));
     } catch {
-      setEvidenceError("Evidence assessment unavailable.");
+      setAiError("Unable to prepare photo. Please select another image.");
+      setAnalyzing(false);
+      return;
     }
 
-
-    try {
+    const fingerprintTask = async () => {
       try {
-        setBeforeImage(await compressPhoto(file));
-      } catch {
-        setAiError("Unable to prepare photo. Please select another image.");
-        return;
+        const fingerprint = await generateImageFingerprint(file);
+        setBeforeFingerprint(fingerprint);
+
+        if (window.location.pathname === "/demo") {
+          try {
+            const reports = JSON.parse(
+              localStorage.getItem("civicfix_demo_complaints_v1") || "[]"
+            );
+
+            const existingImages = reports
+              .filter((report: any) => report.before_fingerprint)
+              .map((report: any) => ({
+                complaint_id: `CF-DEMO-${report.id}`,
+                ...report.before_fingerprint
+              }))
+              .slice(-500);
+
+            const result = await checkDuplicateImages(
+              fingerprint,
+              existingImages
+            );
+
+            if (result.duplicate_detected) {
+              setDuplicateWarning(
+                result.matches.some(m => m.exact_duplicate)
+                  ? "Exact duplicate photo detected in existing reports."
+                  : "A similar photo exists in previous reports."
+              );
+            }
+          } catch {
+            setDuplicateWarning("Duplicate checking unavailable.");
+          }
+        }
+      } catch (error) {
+        console.warn("Image fingerprint unavailable:", error);
+      }
+    };
+
+    const aiTask = async () => {
+      try {
+        const result = await classifyImage(file);
+        setAiResult(result);
+        console.info("Classification completed:", performance.now() - started);
+      } catch (error) {
+        console.error("CivicFix AI classification error:", error);
+        setAiError("AI analysis failed. Please report manually.");
       }
 
-      const result = await classifyImage(file);
-      setAiResult(result);
+      try {
+        const evidence = await detectImageEvidence(file);
+        const artificial = evidence.predictions.find(
+          item => item.label === "artificial"
+        );
 
-    } catch {
-      setAiError("AI analysis failed. Please report manually.");
+        setEvidenceScore(artificial?.score ?? null);
+
+        setBeforeEvidence({
+          ai_generated_score: artificial?.score ?? null,
+          assessed_at: new Date().toISOString(),
+          model: evidence.model,
+          authenticity_status: "Not verified",
+          requires_manual_review: true
+        });
+      } catch {
+        setEvidenceError("Evidence assessment unavailable.");
+      }
+    };
+
+    try {
+      await Promise.allSettled([aiTask(), fingerprintTask()]);
     } finally {
       setAnalyzing(false);
+      console.info("Total analysis time:", performance.now() - started);
     }
   };
 

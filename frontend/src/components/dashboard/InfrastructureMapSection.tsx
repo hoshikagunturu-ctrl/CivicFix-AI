@@ -1,4 +1,4 @@
-﻿import type { CityConfig } from "../../data/cityConfig";
+import type { CityConfig } from "../../data/cityConfig";
 import { useEffect, useState } from "react";
 import {
   MapContainer,
@@ -135,8 +135,8 @@ const visiblePins = [...livePins, ...cityPins].filter(
       id="map-section"
       className="bg-light-surface border border-light-outline-variant rounded-md shadow-sm overflow-hidden scroll-mt-20"
     >
-      <header className="px-5 py-4 border-b border-light-outline-variant">
-        <h2 className="font-display text-title-lg text-light-on-surface">
+      <header className="px-3 py-3 sm:px-5 sm:py-4 border-b border-light-outline-variant">
+        <h2 className="font-display text-lg sm:text-title-lg text-light-on-surface">
           Interactive Infrastructure Map
         </h2>
 
@@ -144,12 +144,12 @@ const visiblePins = [...livePins, ...cityPins].filter(
           {city.name} demo area. Simulated incidents and session-submitted complaints.
         </p>
 
-        <div className="flex flex-wrap gap-2 mt-4">
+        <div className="flex flex-nowrap overflow-x-auto pb-2 sm:pb-0 sm:flex-wrap sm:overflow-visible gap-1.5 sm:gap-2 mt-3 sm:mt-4">
           <button
             type="button"
             aria-pressed={selectedCategory === null}
             onClick={() => onFilterChange(null)}
-            className={`px-3 py-1.5 rounded-full text-sm ${
+            className={`shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-full text-xs sm:text-sm ${
               selectedCategory === null
                 ? "bg-teal-600 text-white"
                 : "bg-slate-100 text-slate-700"
@@ -164,7 +164,7 @@ const visiblePins = [...livePins, ...cityPins].filter(
               type="button"
               aria-pressed={selectedCategory === category.name}
               onClick={() => onFilterChange(category.name)}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-sm ${
+              className={`flex items-center gap-2 shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-full text-xs sm:text-sm ${
                 selectedCategory === category.name
                   ? "bg-teal-600 text-white"
                   : "bg-slate-100 text-slate-700"
@@ -180,7 +180,7 @@ const visiblePins = [...livePins, ...cityPins].filter(
         </div>
       </header>
 
-      <div className="relative isolate h-[400px] sm:h-[460px]">
+      <div className="relative isolate h-[300px] sm:h-[460px]">
         <MapContainer
           key={city.name} center={city.center}
           zoom={city.zoom}
@@ -252,14 +252,14 @@ const visiblePins = [...livePins, ...cityPins].filter(
         </MapContainer>
       </div>
 
-      <div className="p-4 border-t border-light-outline-variant">
+      <div className="p-3 sm:p-4 border-t border-light-outline-variant">
         {activePin ? (
-          <div className="flex items-start gap-3">
+          <div className="flex flex-wrap sm:flex-nowrap items-start gap-2 sm:gap-3">
             <div className="p-2 rounded bg-teal-50 text-teal-700">
               <GitBranch className="w-5 h-5" />
             </div>
 
-            <div className="flex-1">
+            <div className="flex-1 min-w-0 break-words">
               <p className="font-semibold text-light-on-surface">
                 {activePin.title}
               </p>
@@ -273,7 +273,7 @@ const visiblePins = [...livePins, ...cityPins].filter(
               </p>
             </div>
 
-            <span className="text-xs bg-teal-50 text-teal-700 px-3 py-1 rounded-full">
+            <span className="text-xs bg-teal-50 text-teal-700 px-2 sm:px-3 py-1 rounded-full max-w-full break-words">
               {activePin.status}
             </span>
           </div>
